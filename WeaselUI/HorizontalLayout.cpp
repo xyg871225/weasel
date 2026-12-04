@@ -26,6 +26,15 @@ void HorizontalLayout::DoLayout() {
                       _auxiliaryRect);
   }
 
+  constexpr int grouped_row_size = 5;
+  bool use_grouped_rows = _status.schema_id == L"rime_ice" &&
+                          labels.size() >= static_cast<size_t>(candidates_count);
+  // Match the repeated selection labels used by the grouped Rime processor.
+  for (int i = 0; use_grouped_rows && i < candidates_count; ++i) {
+    use_grouped_rows =
+        labels[i].str == std::to_wstring(i % grouped_row_size + 1);
+  }
+
   int row_cnt = 0;
   int max_width_of_rows = 0;
   std::vector<int> height_of_rows(candidates_count);
@@ -71,11 +80,13 @@ void HorizontalLayout::DoLayout() {
 
       int base_left = (i == id) ? _candidateLabelRects[i].left - base_offset
                                 : _candidateLabelRects[i].left;
-      // if not the first candidate of current row, and current candidate's
-      // right > _style.max_width
-      if (_style.max_width > 0 && (base_left > real_margin_x + offsetX) &&
-          (_candidateCommentRects[i].right - offsetX + real_margin_x >
-           _style.max_width)) {
+      const bool starts_new_row =
+          use_grouped_rows
+              ? i > 0 && i % grouped_row_size == 0
+              : _style.max_width > 0 && base_left > real_margin_x + offsetX &&
+                    _candidateCommentRects[i].right - offsetX + real_margin_x >
+                        _style.max_width;
+      if (starts_new_row) {
         // max_width_of_rows current row
         max_width_of_rows =
             MAX(max_width_of_rows, _candidateCommentRects[i - 1].right);
